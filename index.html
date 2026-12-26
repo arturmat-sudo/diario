@@ -871,6 +871,35 @@ function doPost(e) {
       );
     }
 
+    const AJUDA = [["🏫 1. Cadastrar a escola", ["Toque em Cadastrar Nova Escola.", "Informe o nome, a matéria, a quantidade de unidades e a média de aprovação.", "Escolha as regras de recuperação paralela e final (repetir a maior nota ou tirar a média).", "Defina a partir de qual valor o aluno fica verde. Abaixo da média, ele fica vermelho.", "Salve. Para mudar depois, toque no lápis ✏️ da escola."]], ["👥 2. Criar turmas e alunos", ["Abra o diário da escola e toque em + Nova Turma.", "Toque em + Novo Aluno para cadastrar um por um, ou em Importar Lista (PDF) para trazer a lista toda. Confira os nomes importados.", "O lápis ✏️ edita a turma e o ✕ a exclui."]], ["⚙️ 3. Configurar cada unidade", ["Toque na unidade e em Configurar unidade.", "Avaliação continuada: várias atividades de mesmo peso. Informe quantas são e o valor total.", "+ Mais avaliação: prova, trabalho, seminário etc., cada uma com seu valor.", "Cada unidade pode ter uma configuração diferente."]], ["✍️ 4. Lançar notas", ["Você pode lançar de duas formas: direto na tabela da unidade, ou clicando no nome do aluno.", "Digite a nota no campo. Nas atividades, use − e + para a quantidade entregue.", "Recuperação paralela: lance a nota na coluna de mesmo nome.", "TODOS: marque quando a avaliação é para a turma inteira; quem ficar sem nota aparece nas pendências.", "↩ desfaz os últimos lançamentos (até 10).", "Na aba Recuperação Final, lance a nota de quem precisa dela."]], ["🧑‍🎓 Ficha do aluno (clique no nome)", ["Abre uma janela com a visão geral do aluno.", "Nela você lança as notas de todas as unidades, sem precisar trocar de aba.", "No campo Anotações e Observações, registre informações sobre o aluno (comportamento, dificuldades, conversas com a família etc.). Alunos com anotação ficam sinalizados na lista.", "Também dá para editar o nome do aluno.", "Copiar p/ WhatsApp: copia um resumo do boletim, com as observações, para colar na conversa."]], ["🖨️ Relatórios", ["Relatório Escola (ou Relatório, na tela inicial): escolha Todas as Anotações, Campos Faltantes (!) ou Ambos.", "Imprimir Notas: escolha Nota Final (só a nota de cada unidade) ou Detalhado (atividades, avaliações, recuperação e nota).", "Para gerar um PDF, na janela de impressão escolha Salvar como PDF.", "Exportar CSV: planilha com as notas, para abrir no Excel ou no Google Planilhas."]], ["🔘 O que significa cada botão", ["Lançamento Rápido: tela para digitar notas. Boletim Completo: visão geral de cada aluno.", "Nome do aluno: abre a ficha, com notas e anotações.", "Filtro / Pendências / RP / Ambos: mostram só os alunos com campos faltando (!), em recuperação paralela, ou as duas situações.", "👁 oculta ou reexibe itens da unidade.", "Backup JSON: salva uma cópia dos dados. Restaurar: substitui os dados atuais pela cópia."]], ["🎨 Cores e sinais", ["A cor do número ao lado do aluno considera a Média Final, ou seja, a média do ano (calculada com o que já foi lançado). Assim você vê como o aluno está no ano todo, e não só naquela unidade.", "Na coluna Nota da Unidade, a cor se refere apenas àquela unidade.", "Vermelho: abaixo da média. Amarelo: da média até o valor do verde. Verde: desse valor em diante.", "Pontos Faltantes: quanto falta para atingir o total de aprovação no ano.", "! indica campo sem preenchimento. RP indica recuperação paralela."]], ["💻 Usar no computador", ["Serve para abrir este mesmo aplicativo em um computador.", "Toque no botão: aparece o link. Use Copiar link ou, no celular, Enviar o link (para você mesmo, por e-mail ou WhatsApp).", "No computador, abra o link no Chrome ou no Edge.", "Toque em Entrar com Google e use o mesmo Gmail do celular. Suas escolas e notas aparecerão.", "O link não leva suas notas: quem receber precisa entrar com a própria conta e verá só os próprios dados."]], ["🔍 Aumentar e diminuir a fonte (A− e A+)", ["A− diminui o tamanho da tela, para caber mais colunas e informações ao mesmo tempo.", "A+ aumenta, para facilitar a leitura.", "O número entre eles mostra o tamanho atual. Vai de 50% a 140%, de 10 em 10.", "O tamanho fica salvo naquele aparelho e não muda a impressão."]], ["☁️ Sincronização com o Google", ["Toque em Entrar com Google e use o mesmo Gmail no computador e no celular.", "Nuvem ativa ou Salvo: está sincronizando.", "Se aparecer RECONECTE AO GOOGLE, toque em Reconectar agora antes de lançar notas.", "Use o Chrome ou o Edge; o navegador de dentro do WhatsApp não permite o login.", "Faça backup de vez em quando."]]];
+
+    function Ajuda() {
+      const [aberta, setAberta] = useState(false);
+      return (
+        <>
+          <button type="button" onClick={() => setAberta(true)} className="absolute top-3 right-4 px-4 py-2 rounded-full bg-white/10 border border-white/15 text-slate-200 text-xs font-semibold cursor-pointer">❓ Ajuda</button>
+          {aberta && (
+            <div role="dialog" aria-modal="true" aria-label="Ajuda" className="fixed inset-0 z-50 bg-slate-900/70 flex items-center justify-center p-3">
+              <div className="bg-white text-slate-800 rounded-2xl w-full max-w-xl max-h-[85vh] flex flex-col">
+                <div className="flex justify-between items-center p-4 border-b border-slate-200">
+                  <h2 className="font-extrabold text-lg">Como usar o aplicativo</h2>
+                  <button type="button" onClick={() => setAberta(false)} className="px-4 py-2 rounded-full bg-slate-100 font-bold">Fechar ✕</button>
+                </div>
+                <div className="overflow-y-auto p-4 space-y-2">
+                  {AJUDA.map(([titulo, itens], i) => (
+                    <details key={titulo} open={i === 0} className="border border-slate-200 rounded-xl p-3">
+                      <summary className="font-bold cursor-pointer">{titulo}</summary>
+                      <ul className="list-disc pl-5 pt-2 space-y-1 text-sm">{itens.map((t) => <li key={t}>{t}</li>)}</ul>
+                    </details>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
+      );
+    }
+
     function FonteControle() {
       const [escala, setEscala] = useState(() => { try { return Number(localStorage.getItem('diario_escala')) || 1; } catch { return 1; } });
       useEffect(() => {
@@ -3523,10 +3552,11 @@ function doPost(e) {
             {renderModals()}
 
             <header className="bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg no-print">
-              <div className="max-w-5xl mx-auto px-4 py-8 sm:py-10">
+              <div className="relative max-w-5xl mx-auto px-4 py-8 sm:py-10">
+                <Ajuda />
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2 mb-3">
+                    <div className="flex flex-wrap items-center gap-2 mb-3 pt-5 sm:pt-0">
                       <span className="px-3 py-1 rounded-full bg-blue-500/20 border border-blue-400/30 text-blue-200 text-xs font-semibold">
                         Diário Digital Escolar
                       </span>
