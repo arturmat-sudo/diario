@@ -471,6 +471,11 @@
         const extraTodos = names.map((_, j) => (j === pos ? true : Boolean(cfg.extraTodos?.[j] ?? (j === 0 ? cfg.peTodos : j === 1 && cfg.pe2Todos))));
         return { ...cfg, extraColsCount: names.length, extraNames: names, extraMax, extraTodos };
       });
+      unitsCfg.forEach((cfg, i) => {
+        if (cfg.modo !== 'entregas') return;
+        const k = `u${i + 1}`;
+        students = students.map((st) => (Array.isArray(st[k]?.checks) ? { ...st, [k]: { ...st[k], ta: st[k].checks.slice(0, cfg.num_ativ).filter(Boolean).length } } : st));
+      });
       return { ...cls, students, unitsCfg };
     }
 
@@ -774,16 +779,17 @@ function doPost(e) {
     function UnitConfigModal({ unit, cfg, onSave, onRemove, onClose }) {
       const [cont, setCont] = useState(cfg.cont ?? cfg.num_ativ > 0);
       const [info, setInfo] = useState(false);
+      const [modo, setModo] = useState(cfg.modo === 'entregas' ? 'entregas' : 'total');
       const [num, setNum] = useState(cfg.num_ativ || '');
       const [total, setTotal] = useState(cfg.pts_ativ ? fmt(cfg.pts_ativ, 1) : '');
       const [items, setItems] = useState(() => Array.from({ length: cfg.extraColsCount || 0 }, (_, i) => ({ name: getExtraColTitle(cfg, i), max: fmt(cfg.extraMax?.[i] ?? 10, 1), todos: cfg.extraTodos?.[i] ?? true })));
       const edit = (i, k, v) => setItems((l) => l.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
       const box = 'border border-slate-300 rounded-lg px-2 py-1.5 text-sm';
       const save = () => {
-        const n = Math.round(Number(num)), t = parseDecimalInput(total);
-        if (cont && !(n > 0 && t > 0)) return alert('Informe a quantidade de atividades e o valor total.');
+        const n = modo === 'entregas' ? Math.round(Number(num)) || 1 : Math.round(Number(num)), t = parseDecimalInput(total);
+        if (cont && !(n > 0 && t > 0)) return alert(modo === 'entregas' ? 'Informe o valor total das atividades.' : 'Informe a quantidade de atividades e o valor total.');
         if (items.some((x) => !x.name.trim() || !(parseDecimalInput(x.max) > 0))) return alert('Dê um nome e um valor a cada avaliação.');
-        onSave({ cont, num_ativ: cont ? n : 0, pts_ativ: cont ? t : 0, extraColsCount: items.length, extraNames: items.map((x) => x.name.trim()), extraMax: items.map((x) => parseDecimalInput(x.max)), extraTodos: items.map((x) => x.todos ?? true) });
+        onSave({ cont, modo, num_ativ: cont ? n : 0, pts_ativ: cont ? t : 0, extraColsCount: items.length, extraNames: items.map((x) => x.name.trim()), extraMax: items.map((x) => parseDecimalInput(x.max)), extraTodos: items.map((x) => x.todos ?? true) });
       };
       return (
         <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
@@ -795,8 +801,18 @@ function doPost(e) {
             </div>
             {info && <p className="text-xs bg-blue-50 p-2 rounded-lg">Para quando o professor passa várias atividades de mesmo peso. Informe quantas são e o valor total delas; o aplicativo calcula os pontos pelo número de atividades entregues.</p>}
             {cont && (
+              <div className="space-y-2 border-l-4 border-blue-200 pl-3">
+                {[['entregas', 'Confirmar cada entrega', '(caso você deseje confirmar a entrega de cada atividade individualmente)'], ['total', 'Digitar total de atividades entregues', '(caso você deseje recolher as atividades de uma vez só)']].map(([v, titulo, ajuda]) => (
+                  <label key={v} className="flex items-start gap-2 cursor-pointer">
+                    <input type="radio" name="modo-entrega" checked={modo === v} onChange={() => setModo(v)} className="mt-1 w-4 h-4" />
+                    <span className="text-sm font-semibold">{titulo}<span className="block text-xs font-normal text-slate-500">{ajuda}</span></span>
+                  </label>
+                ))}
+              </div>
+            )}
+            {cont && (
               <div className="flex gap-2">
-                <label className="text-xs">Nº de atividades<input inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value)} className={box + ' w-full'} /></label>
+                {modo === 'total' && <label className="text-xs">Nº de atividades<input inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value)} className={box + ' w-full'} /></label>}
                 <label className="text-xs">Valor total<input inputMode="decimal" value={total} onChange={(e) => setTotal(e.target.value)} onBlur={() => { const v = parseDecimalInput(total); if (v !== null) setTotal(fmt(v, 1)); }} className={box + ' w-full'} /></label>
               </div>
             )}
@@ -861,7 +877,7 @@ function doPost(e) {
       );
     }
 
-    const AJUDA = [["🏫 1. Cadastrar a escola", ["Toque em Cadastrar Nova Escola.", "Informe o nome, a matéria, a quantidade de unidades e a média de aprovação.", "Escolha as regras de recuperação paralela e final (repetir a maior nota ou tirar a média).", "Defina a partir de qual valor o aluno fica verde. Abaixo da média, ele fica vermelho.", "Salve. Para mudar depois, toque no lápis ✏️ da escola."]], ["👥 2. Criar turmas e alunos", ["Abra o diário da escola e toque em + Nova Turma.", "Toque em + Novo Aluno para cadastrar um por um, ou em Importar Lista (PDF) para trazer a lista toda. Confira os nomes importados.", "O lápis ✏️ edita a turma e o ✕ a exclui."]], ["⚙️ 3. Configurar cada unidade", ["Toque na unidade e em Configurar unidade.", "Avaliação continuada: várias atividades de mesmo peso. Informe quantas são e o valor total.", "+ Mais avaliação: prova, trabalho, seminário etc., cada uma com seu valor.", "Cada unidade pode ter uma configuração diferente."]], ["✍️ 4. Lançar notas", ["Você pode lançar de duas formas: direto na tabela da unidade, ou clicando no nome do aluno.", "Digite a nota no campo. Nas atividades, use − e + para a quantidade entregue.", "Recuperação paralela: lance a nota na coluna de mesmo nome.", "TODOS: marque quando a avaliação é para a turma inteira; quem ficar sem nota aparece nas pendências.", "↩ desfaz os últimos lançamentos (até 10).", "Na aba Recuperação Final, lance a nota de quem precisa dela."]], ["🧑‍🎓 Ficha do aluno (clique no nome)", ["Abre uma janela com a visão geral do aluno.", "Nela você lança as notas de todas as unidades, sem precisar trocar de aba.", "No campo Anotações e Observações, registre informações sobre o aluno (comportamento, dificuldades, conversas com a família etc.). Alunos com anotação ficam sinalizados na lista.", "Também dá para editar o nome do aluno.", "Copiar p/ WhatsApp: copia um resumo do boletim, com as observações, para colar na conversa."]], ["🖨️ Relatórios", ["Relatório Escola (ou Relatório, na tela inicial): escolha Todas as Anotações, Campos Faltantes (!) ou Ambos.", "Imprimir Notas: escolha Nota Final (só a nota de cada unidade) ou Detalhado (atividades, avaliações, recuperação e nota).", "Para gerar um PDF, na janela de impressão escolha Salvar como PDF.", "Exportar CSV: planilha com as notas, para abrir no Excel ou no Google Planilhas."]], ["🔘 O que significa cada botão", ["Lançamento Rápido: tela para digitar notas. Boletim Completo: visão geral de cada aluno.", "Nome do aluno: abre a ficha, com notas e anotações.", "Filtro / Pendências / RP / Ambos: mostram só os alunos com campos faltando (!), em recuperação paralela, ou as duas situações.", "👁 oculta ou reexibe itens da unidade.", "Backup JSON: salva uma cópia dos dados. Restaurar: substitui os dados atuais pela cópia."]], ["🎨 Cores e sinais", ["A cor do número ao lado do aluno considera a Média Final, ou seja, a média do ano (calculada com o que já foi lançado). Assim você vê como o aluno está no ano todo, e não só naquela unidade.", "Na coluna Nota da Unidade, a cor se refere apenas àquela unidade.", "Vermelho: abaixo da média. Amarelo: da média até o valor do verde. Verde: desse valor em diante.", "Pontos Faltantes: quanto falta para atingir o total de aprovação no ano.", "! indica campo sem preenchimento. RP indica recuperação paralela."]], ["💻 Usar no computador", ["Serve para abrir este mesmo aplicativo em um computador.", "Toque no botão: aparece o link. Use Copiar link ou, no celular, Enviar o link (para você mesmo, por e-mail ou WhatsApp).", "No computador, abra o link no Chrome ou no Edge.", "Toque em Entrar com Google e use o mesmo Gmail do celular. Suas escolas e notas aparecerão.", "O link não leva suas notas: quem receber precisa entrar com a própria conta e verá só os próprios dados."]], ["🔍 Aumentar e diminuir a fonte (A− e A+)", ["A− diminui o tamanho da tela, para caber mais colunas e informações ao mesmo tempo.", "A+ aumenta, para facilitar a leitura.", "O número entre eles mostra o tamanho atual. Vai de 50% a 140%, de 10 em 10.", "O tamanho fica salvo naquele aparelho e não muda a impressão."]], ["☁️ Sincronização com o Google", ["Toque em Entrar com Google e use o mesmo Gmail no computador e no celular.", "Nuvem ativa ou Salvo: está sincronizando.", "Se aparecer RECONECTE AO GOOGLE, toque em Reconectar agora antes de lançar notas.", "Use o Chrome ou o Edge; o navegador de dentro do WhatsApp não permite o login.", "Faça backup de vez em quando."]]];
+    const AJUDA = [["🏫 1. Cadastrar a escola", ["Toque em Cadastrar Nova Escola.", "Informe o nome, a matéria, a quantidade de unidades e a média de aprovação.", "Escolha as regras de recuperação paralela e final (repetir a maior nota ou tirar a média).", "Defina a partir de qual valor o aluno fica verde. Abaixo da média, ele fica vermelho.", "Salve. Para mudar depois, toque no lápis ✏️ da escola."]], ["👥 2. Criar turmas e alunos", ["Abra o diário da escola e toque em + Nova Turma.", "Toque em + Novo Aluno para cadastrar um por um, ou em Importar Lista (PDF) para trazer a lista toda. Confira os nomes importados.", "O lápis ✏️ edita a turma e o ✕ a exclui."]], ["⚙️ 3. Configurar cada unidade", ["Toque na unidade e em Configurar unidade.", "Avaliação continuada: várias atividades de mesmo peso. Informe o valor total e escolha como registrar as entregas.", "Confirmar cada entrega: para confirmar cada atividade individualmente. Aparecem as colunas Atividade 01, 02 etc., com uma caixa para marcar. O botão + insere uma atividade e o ✕ exclui a última.", "Digitar total de atividades entregues: para recolher as atividades de uma vez só. Informe quantas são no total e digite quantas cada aluno entregou.", "Você pode trocar de opção na configuração. Ao passar para o total, ele mostra quantas estavam marcadas. Ao passar para cada entrega, ficam marcadas as primeiras colunas: quem entregou 5 de 8 terá as 5 primeiras marcadas.", "+ Mais avaliação: prova, trabalho, seminário etc., cada uma com seu valor.", "Cada unidade pode ter uma configuração diferente."]], ["✍️ 4. Lançar notas", ["Você pode lançar de duas formas: direto na tabela da unidade, ou clicando no nome do aluno.", "Digite a nota no campo. Nas atividades, use − e + para a quantidade entregue.", "Recuperação paralela: lance a nota na coluna de mesmo nome.", "TODOS: marque quando a avaliação é para a turma inteira; quem ficar sem nota aparece nas pendências.", "↩ desfaz os últimos lançamentos (até 10).", "Na aba Recuperação Final, lance a nota de quem precisa dela."]], ["🧑‍🎓 Ficha do aluno (clique no nome)", ["Abre uma janela com a visão geral do aluno.", "Nela você lança as notas de todas as unidades, sem precisar trocar de aba.", "No campo Anotações e Observações, registre informações sobre o aluno (comportamento, dificuldades, conversas com a família etc.). Alunos com anotação ficam sinalizados na lista.", "Também dá para editar o nome do aluno.", "Copiar p/ WhatsApp: copia um resumo do boletim, com as observações, para colar na conversa."]], ["🖨️ Relatórios", ["Relatório Escola (ou Relatório, na tela inicial): escolha Todas as Anotações, Campos Faltantes (!) ou Ambos.", "Imprimir Notas: escolha Nota Final (só a nota de cada unidade) ou Detalhado (atividades, avaliações, recuperação e nota).", "Para gerar um PDF, na janela de impressão escolha Salvar como PDF.", "Exportar CSV: planilha com as notas, para abrir no Excel ou no Google Planilhas."]], ["🔘 O que significa cada botão", ["Lançamento Rápido: tela para digitar notas. Boletim Completo: visão geral de cada aluno.", "Nome do aluno: abre a ficha, com notas e anotações.", "Filtro / Pendências / RP / Ambos: mostram só os alunos com campos faltando (!), em recuperação paralela, ou as duas situações.", "👁 oculta ou reexibe itens da unidade.", "Backup JSON: salva uma cópia dos dados. Restaurar: substitui os dados atuais pela cópia."]], ["🎨 Cores e sinais", ["A cor do número ao lado do aluno considera a Média Final, ou seja, a média do ano (calculada com o que já foi lançado). Assim você vê como o aluno está no ano todo, e não só naquela unidade.", "Na coluna Nota da Unidade, a cor se refere apenas àquela unidade.", "Vermelho: abaixo da média. Amarelo: da média até o valor do verde. Verde: desse valor em diante.", "Pontos Faltantes: quanto falta para atingir o total de aprovação no ano.", "! indica campo sem preenchimento. RP indica recuperação paralela."]], ["💻 Usar no computador", ["Serve para abrir este mesmo aplicativo em um computador.", "Toque no botão: aparece o link. Use Copiar link ou, no celular, Enviar o link (para você mesmo, por e-mail ou WhatsApp).", "No computador, abra o link no Chrome ou no Edge.", "Toque em Entrar com Google e use o mesmo Gmail do celular. Suas escolas e notas aparecerão.", "O link não leva suas notas: quem receber precisa entrar com a própria conta e verá só os próprios dados."]], ["🔍 Aumentar e diminuir a fonte (A− e A+)", ["A− diminui o tamanho da tela, para caber mais colunas e informações ao mesmo tempo.", "A+ aumenta, para facilitar a leitura.", "O número entre eles mostra o tamanho atual. Vai de 50% a 140%, de 10 em 10.", "O tamanho fica salvo naquele aparelho e não muda a impressão."]], ["☁️ Sincronização com o Google", ["Toque em Entrar com Google e use o mesmo Gmail no computador e no celular.", "Nuvem ativa ou Salvo: está sincronizando.", "Se aparecer RECONECTE AO GOOGLE, toque em Reconectar agora antes de lançar notas.", "Use o Chrome ou o Edge; o navegador de dentro do WhatsApp não permite o login.", "Faça backup de vez em quando."]]];
 
     function Ajuda() {
       const [aberta, setAberta] = useState(false);
@@ -1981,6 +1997,41 @@ function doPost(e) {
         });
       };
 
+      const marcarUnidade = (unitNum, mudar, rotulo) => {
+        updateSchoolsWithUndo((prev) => {
+          const sch = prev[selectedSchoolId];
+          const cls = sch.classes[effectiveClassKey];
+          return { ...prev, [selectedSchoolId]: { ...sch, classes: { ...sch.classes, [effectiveClassKey]: mudar(cls, `u${unitNum}`) } } };
+        }, rotulo);
+      };
+
+      const alternarEntrega = (studentId, unitNum, idx) => marcarUnidade(unitNum, (cls, k) => ({
+        ...cls,
+        students: cls.students.map((st) => {
+          if (st.id !== studentId) return st;
+          const total = cls.unitsCfg[unitNum - 1].num_ativ;
+          const checks = Array.from({ length: total }, (_, i) => Boolean(st[k]?.checks?.[i]));
+          checks[idx] = !checks[idx];
+          return { ...st, [k]: { ...st[k], checks, ta: checks.filter(Boolean).length } };
+        }),
+      }), 'entrega de atividade');
+
+      const mudarQtdAtividades = (unitNum, delta) => {
+        if (delta < 0 && !window.confirm('Excluir a última atividade? As marcações dela serão apagadas.')) return;
+        marcarUnidade(unitNum, (cls, k) => {
+          const total = Math.max(1, cls.unitsCfg[unitNum - 1].num_ativ + delta);
+          return {
+            ...cls,
+            unitsCfg: cls.unitsCfg.map((c) => (c.unit === unitNum ? { ...c, num_ativ: total } : c)),
+            students: cls.students.map((st) => {
+              if (!st[k]?.checks) return st;
+              const checks = Array.from({ length: total }, (_, i) => Boolean(st[k].checks[i]));
+              return { ...st, [k]: { ...st[k], checks, ta: checks.filter(Boolean).length } };
+            }),
+          };
+        }, delta > 0 ? 'nova atividade' : 'exclusão de atividade');
+      };
+
       const stepTA = (studentId, unitNum, delta) => {
         if (!selectedSchoolId || !currentClass) return;
         const uKey = `u${unitNum}`;
@@ -2693,8 +2744,23 @@ function doPost(e) {
                 updateSchoolsWithUndo((prev) => {
                   const sch = prev[selectedSchoolId];
                   const cls = sch.classes[effectiveClassKey];
-                  const unitsCfg = cls.unitsCfg.map((c) => (c.unit === cfgUnit ? { ...c, ...patch } : c));
-                  return { ...prev, [selectedSchoolId]: { ...sch, classes: { ...sch.classes, [effectiveClassKey]: { ...cls, unitsCfg } } } };
+                  const antes = cls.unitsCfg[cfgUnit - 1];
+                  const k = `u${cfgUnit}`;
+                  let novo = patch;
+                  let students = cls.students;
+                  if (patch.cont && patch.modo === 'entregas' && antes.modo !== 'entregas') {
+                    const colunas = Math.max(patch.num_ativ, ...students.map((st) => Math.round(Number(st[k]?.ta) || 0)));
+                    novo = { ...patch, num_ativ: colunas };
+                    students = students.map((st) => {
+                      if (!isFilled(st[k]?.ta)) return { ...st, [k]: { ...st[k], checks: null } };
+                      const feitas = Math.round(Number(st[k].ta));
+                      return { ...st, [k]: { ...st[k], checks: Array.from({ length: colunas }, (_, i) => i < feitas), ta: feitas } };
+                    });
+                  } else if (patch.cont && patch.modo === 'entregas') {
+                    novo = { ...patch, num_ativ: antes.num_ativ || patch.num_ativ };
+                  }
+                  const unitsCfg = cls.unitsCfg.map((c) => (c.unit === cfgUnit ? { ...c, ...novo } : c));
+                  return { ...prev, [selectedSchoolId]: { ...sch, classes: { ...sch.classes, [effectiveClassKey]: { ...cls, students, unitsCfg } } } };
                 }, 'configuração da unidade');
                 setCfgUnit(null);
               }}
@@ -4570,7 +4636,18 @@ function doPost(e) {
                                 #
                               </th>
                               <th className="py-2.5 px-3 min-w-[230px]">Estudante (clique p/ ficha e notas)</th>
-                              <th className="u-col-ta py-2.5 px-2 text-center" title="Total de Atividades Entregues">
+                              {activeCfg.modo === 'entregas' ? (
+                                <>
+                                  {Array.from({ length: activeCfg.num_ativ || 0 }, (_, a) => (
+                                    <th key={a} className="u-col-ta py-2.5 px-2 text-center"><span className="inline-block leading-tight">Atividade<br />{String(a + 1).padStart(2, '0')}</span></th>
+                                  ))}
+                                  <th className="u-col-ta py-2.5 px-1 text-center whitespace-nowrap">
+                                    <button type="button" aria-label="Inserir nova atividade" title="Inserir nova atividade" onClick={() => mudarQtdAtividades(activeUnit, 1)} className="w-7 h-7 rounded-full bg-blue-600 text-white text-base font-bold cursor-pointer">+</button>
+                                    {activeCfg.num_ativ > 1 && <button type="button" aria-label="Excluir a última atividade" title="Excluir a última atividade" onClick={() => mudarQtdAtividades(activeUnit, -1)} className="ml-1 w-5 h-5 rounded-full bg-red-100 text-red-600 text-[10px] font-bold cursor-pointer">✕</button>}
+                                  </th>
+                                </>
+                              ) : (
+                                <th className="u-col-ta py-2.5 px-2 text-center" title="Total de Atividades Entregues">
                                 <span className="inline-block leading-tight">Atividades<br />Entregues</span> <span className="u-item-numAtiv block text-[10px] font-normal text-slate-400">(máx {fmtInt(activeCfg.num_ativ)})</span>
                                 <button type="button" aria-label="Excluir avaliação continuada" title="Excluir avaliação continuada (TA e PA)"
                                   onClick={() => {
@@ -4584,6 +4661,7 @@ function doPost(e) {
                                   }}
                                   className="ml-1 w-4 h-4 rounded-full bg-red-100 text-red-600 text-[10px] font-bold cursor-pointer">✕</button>
                               </th>
+                              )}
                               <th className="u-col-pa py-2.5 px-2 text-center" title="Pontos com Atividades"><span className="inline-block leading-tight">Pontos das<br />Atividades</span></th>
                               {Array.from({ length: getUnitExtraCount(null, activeCfg) }).map((_, eIdx) => {
                                 const todosChecked = Boolean(
@@ -4699,6 +4777,16 @@ function doPost(e) {
                                     </button>
                                   </td>
 
+                                  {activeCfg.modo === 'entregas' ? (
+                                    <>
+                                      {Array.from({ length: activeCfg.num_ativ || 0 }, (_, a) => (
+                                        <td key={a} className="u-col-ta py-2 px-2 text-center">
+                                          <input type="checkbox" aria-label={`Atividade ${a + 1} de ${st.name}`} checked={Boolean(st[`u${activeUnit}`]?.checks?.[a])} onChange={() => alternarEntrega(st.id, activeUnit, a)} className="w-5 h-5 cursor-pointer" />
+                                        </td>
+                                      ))}
+                                      <td className="u-col-ta text-center">{!isFilled(st[`u${activeUnit}`]?.ta) && enrichedStudents.some((x) => isFilled(x[`u${activeUnit}`]?.ta)) && <span className="text-red-600 font-extrabold" title="Nenhuma entrega marcada">!</span>}</td>
+                                    </>
+                                  ) : (
                                   <td className="u-col-ta py-2 px-2">
                                     <div className="flex items-center justify-center gap-1">
                                       <button
@@ -4756,6 +4844,7 @@ function doPost(e) {
                                       </button>
                                     </div>
                                   </td>
+                                  )}
 
                                   <td className="u-col-pa py-2 px-2 text-center font-medium text-slate-600">
                                     {fmt(calcU.pa, 1)}
@@ -5207,6 +5296,15 @@ function doPost(e) {
                               <span className="text-slate-500 font-semibold block mb-1">
                                 Atividades Entregues {missInfo.missTA && <strong className="text-red-600">!</strong>}
                               </span>
+                              {cfg.modo === 'entregas' ? (
+                                <div className="flex flex-wrap justify-center gap-2">
+                                  {Array.from({ length: cfg.num_ativ }, (_, a) => (
+                                    <label key={a} className="inline-flex flex-col items-center text-[10px] cursor-pointer">{String(a + 1).padStart(2, '0')}
+                                      <input type="checkbox" checked={Boolean(rawU.checks?.[a])} onChange={() => alternarEntrega(selectedStudent.id, u, a)} className="w-5 h-5" />
+                                    </label>
+                                  ))}
+                                </div>
+                              ) : (
                               <div className="flex items-center justify-center gap-1">
                                 <button
                                   type="button"
@@ -5231,7 +5329,7 @@ function doPost(e) {
                                 >
                                   +
                                 </button>
-                              </div>
+                              </div>)}
                               <div className="text-[10px] text-slate-400 text-center mt-1">
                                 de {fmtInt(cfg?.num_ativ)} • Pontos: <strong className="text-slate-600">{fmt(calcU.pa, 1)}</strong>
                               </div>
