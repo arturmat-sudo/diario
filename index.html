@@ -377,7 +377,7 @@
 
       let pa = null;
       if (ta !== null && ta !== undefined && numAtiv > 0) {
-        pa = (ptsAtiv / numAtiv) * Math.round(Number(ta));
+        pa = (ptsAtiv / numAtiv) * Math.min(numAtiv, Math.round(Number(ta)));
       }
 
       const extrasSum = sumExtraVals(uData, Math.max(extraCount, Array.isArray(uData?.extras) ? uData.extras.length : 0, 2));
@@ -789,6 +789,8 @@ function doPost(e) {
         const n = modo === 'entregas' ? Math.round(Number(num)) || 1 : Math.round(Number(num)), t = parseDecimalInput(total);
         if (cont && !(n > 0 && t > 0)) return alert(modo === 'entregas' ? 'Informe o valor total das atividades.' : 'Informe a quantidade de atividades e o valor total.');
         if (items.some((x) => !x.name.trim() || !(parseDecimalInput(x.max) > 0))) return alert('Dê um nome e um valor a cada avaliação.');
+        const soma = round1((cont ? t : 0) + items.reduce((x, i) => x + parseDecimalInput(i.max), 0));
+        if (soma > 10 && !window.confirm(`Esta unidade soma ${fmt(soma, 1)} pontos, mais que 10. As notas podem passar de 10.\n\nSalvar assim mesmo?`)) return;
         onSave({ cont, modo, num_ativ: cont ? n : 0, pts_ativ: cont ? t : 0, extraColsCount: items.length, extraNames: items.map((x) => x.name.trim()), extraMax: items.map((x) => parseDecimalInput(x.max)), extraTodos: items.map((x) => x.todos ?? true) });
       };
       return (
@@ -1939,6 +1941,8 @@ function doPost(e) {
           if (Number.isNaN(parsed)) return;
           if (field === 'ta') {
             val = Math.max(0, Math.round(parsed));
+            const max = schools[selectedSchoolId]?.classes?.[effectiveClassKey]?.unitsCfg?.[unitNum - 1]?.num_ativ || 0;
+            if (max > 0 && val > max) { alert(`Esta unidade tem ${max} atividades. A quantidade foi ajustada para ${max}.`); val = max; }
           } else {
             val = round1(Math.max(0, parsed));
           }
@@ -4945,7 +4949,7 @@ function doPost(e) {
                           <span className="inline-block w-3 h-3 rounded bg-emerald-600" /> MF ≥ {fmt(currentSchoolParams.greenMin, 1)}
                         </span>
                         <span>•</span>
-                        <span><strong>TODOS (AE1/AE2):</strong> Ativa alerta (!) para campos vazios</span>
+                        <span><strong>TODOS:</strong> Ativa alerta (!) para campos vazios</span>
                         <span>•</span>
                         <span className="inline-flex items-center gap-1">
                           <span className="inline-flex items-center justify-center w-4 h-4 rounded-xs bg-amber-400 text-slate-950 border border-amber-500 text-[8px] font-extrabold leading-none">
