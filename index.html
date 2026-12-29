@@ -479,6 +479,101 @@
       return { ...cls, students, unitsCfg };
     }
 
+    // Valida o formato antes de substituir os dados atuais. Aceita o formato
+    // exportado pelo diário e o formato antigo encapsulado em { schools: ... }.
+    function prepareBackup(parsed) {
+      const record = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+      const own = (v, k) => Object.prototype.hasOwnProperty.call(v, k);
+      const text = (v) => typeof v === 'string';
+      const nonempty = (v) => text(v) && v.trim().length > 0;
+      const number = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0;
+      const integer = (v) => number(v) && Number.isSafeInteger(v);
+      const bool = (v) => typeof v === 'boolean';
+      const nullable = (test) => (v) => v === null || test(v);
+      const arrayOf = (test) => (v) => Array.isArray(v) && v.every(test);
+      const fail = (path, reason) => { throw new Error(path + ': ' + reason); };
+      const check = (obj, key, test, path) => {
+        if (own(obj, key) && !test(obj[key])) fail(path, 'campo "' + key + '" inválido');
+      };
+      const safeKey = (key) => nonempty(key) && !['__proto__', 'constructor', 'prototype'].includes(key);
+
+      const source = record(parsed) && own(parsed, 'schools') ? parsed.schools : parsed;
+      if (!record(source)) fail('Backup', 'esperado um objeto de escolas');
+
+      let classes = 0;
+      let students = 0;
+      const data = {};
+      for (const [schoolKey, school] of Object.entries(source)) {
+        const sp = 'Escola ' + schoolKey;
+        if (!safeKey(schoolKey) || !record(school)) fail(sp, 'cadastro inválido');
+        if (!nonempty(school.name)) fail(sp, 'nome ausente ou inválido');
+        if (!record(school.classes)) fail(sp, 'lista de turmas inválida');
+        check(school, 'id', (v) => v === schoolKey, sp);
+        for (const key of ['shortName', 'network', 'year', 'accent']) check(school, key, text, sp);
+        if (own(school, 'params')) {
+          const p = school.params;
+          if (!record(p)) fail(sp, 'parâmetros inválidos');
+          check(p, 'teacherName', text, sp);
+          check(p, 'numUnits', (v) => integer(v) && v >= 1 && v <= 6, sp);
+          for (const key of ['passMin', 'yellowMin', 'greenMin']) check(p, key, (v) => number(v) && v <= 10, sp);
+          for (const key of ['recPar', 'recFinal']) check(p, key, (v) => v === 'maior' || v === 'media', sp);
+        }
+
+        const validClasses = {};
+        for (const [classKey, cls] of Object.entries(school.classes)) {
+          classes++;
+          const cp = sp + ' / Turma ' + classKey;
+          if (!safeKey(classKey) || !record(cls)) fail(cp, 'cadastro inválido');
+          if (!nonempty(cls.label)) fail(cp, 'identificação ausente ou inválida');
+          check(cls, 'sheetName', (v) => v === classKey, cp);
+          for (const key of ['shift', 'subject', 'subjectAbbr']) check(cls, key, text, cp);
+          if (!Array.isArray(cls.students)) fail(cp, 'lista de alunos inválida');
+
+          if (own(cls, 'unitsCfg')) {
+            if (!Array.isArray(cls.unitsCfg) || cls.unitsCfg.length > 6) fail(cp, 'configuração de unidades inválida');
+            cls.unitsCfg.forEach((cfg, i) => {
+              const up = cp + ' / Unidade ' + (i + 1);
+              if (!record(cfg)) fail(up, 'configuração inválida');
+              check(cfg, 'unit', (v) => v === i + 1, up);
+              for (const key of ['num_ativ', 'extraColsCount']) check(cfg, key, integer, up);
+              check(cfg, 'pts_ativ', number, up);
+              for (const key of ['cont', 'peTodos', 'pe2Todos']) check(cfg, key, bool, up);
+              check(cfg, 'modo', (v) => v === 'total' || v === 'entregas', up);
+              check(cfg, 'extraNames', arrayOf(nullable(text)), up);
+              check(cfg, 'extraMax', arrayOf(nullable(number)), up);
+              check(cfg, 'extraTodos', arrayOf(nullable(bool)), up);
+            });
+          }
+
+          const ids = new Set();
+          for (const [i, st] of cls.students.entries()) {
+            students++;
+            const ap = cp + ' / Aluno ' + (i + 1);
+            if (!record(st) || !nonempty(st.name)) fail(ap, 'cadastro ou nome inválido');
+            if (!nonempty(st.id) || ids.has(st.id)) fail(ap, 'identificador ausente ou duplicado');
+            ids.add(st.id);
+            check(st, 'notes', nullable(text), ap);
+            check(st, 'rf', nullable(number), ap);
+            for (let u = 1; u <= 6; u++) {
+              const key = 'u' + u;
+              if (!own(st, key)) continue;
+              const raw = st[key];
+              if (!record(raw)) fail(ap, 'registro da unidade ' + u + ' inválido');
+              for (const f of ['ta', 'pp', 'pe', 'pe2', 'rp']) check(raw, f, nullable(number), ap + ' / ' + key);
+              check(raw, 'extras', arrayOf(nullable(number)), ap + ' / ' + key);
+              check(raw, 'checks', arrayOf(bool), ap + ' / ' + key);
+            }
+          }
+          validClasses[classKey] = { ...cls, sheetName: classKey };
+        }
+        // Completa somente metadados de navegação ausentes em versões antigas.
+        data[schoolKey] = { ...school, id: schoolKey, shortName: school.shortName || (school.name.length > 32 ? school.name.slice(0, 32) + '...' : school.name), classes: validClasses };
+      }
+      // Normaliza antes da confirmação, para não substituir nada se a migração falhar.
+      const normalized = normalizeSchoolsAlpha(data);
+      return { schools: normalized, count: Object.keys(data).length, classes, students };
+    }
+
     function normalizeSchoolsAlpha(schoolsObj) {
       if (!schoolsObj || typeof schoolsObj !== 'object') return {};
       const out = {};
@@ -2368,23 +2463,36 @@ function doPost(e) {
         const file = e.target.files?.[0];
         if (!file) return;
         const reader = new FileReader();
+        const readError = () => alert('Não foi possível ler o backup. Os dados atuais foram mantidos.');
+        reader.onerror = readError;
+        reader.onabort = readError;
         reader.onload = (ev) => {
+          let backup;
           try {
-            const parsed = JSON.parse(ev.target.result);
-            const dataToLoad = parsed?.schools ? parsed.schools : parsed;
-            if (dataToLoad && typeof dataToLoad === 'object') {
-              if (!window.confirm('Restaurar este backup vai substituir TODOS os dados atuais. Continuar?')) return;
-              setSchools(normalizeSchoolsAlpha(dataToLoad));
-              notify('Backup restaurado com sucesso!');
-            } else {
-              alert('Arquivo de backup inválido.');
-            }
+            backup = prepareBackup(JSON.parse(ev.target.result));
           } catch (err) {
-            alert('Erro ao ler o arquivo JSON.');
+            alert('Backup inválido ou incompatível: ' + (err?.message || 'estrutura inválida') + '\nOs dados atuais foram mantidos.');
+            return;
           }
+          const summary = backup.count === 0
+            ? 'Este backup está VAZIO. Restaurá-lo vai apagar TODAS as escolas, turmas e alunos atuais.'
+            : 'Backup: ' + backup.count + ' escola(s), ' + backup.classes + ' turma(s), ' + backup.students + ' aluno(s).\nA restauração vai substituir TODOS os dados atuais.';
+          if (!window.confirm(summary + '\nDeseja continuar?')) return;
+          setSchools(backup.schools);
+          setUndoStack([]);
+          setSelectedSchoolId(null);
+          setActiveClassKey(null);
+          setSelectedStudentId(null);
+          setCfgUnit(null);
+          notify('Backup restaurado com sucesso!');
         };
-        reader.readAsText(file);
-        e.target.value = '';
+        try {
+          reader.readAsText(file);
+        } catch {
+          readError();
+        } finally {
+          e.target.value = '';
+        }
       };
 
       const clearAllDataCompletely = () => {
