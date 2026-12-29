@@ -1,26 +1,75 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Política de Privacidade — Diário de Notas</title>
-<style>body{font-family:system-ui,sans-serif;max-width:680px;margin:0 auto;padding:24px;line-height:1.6;color:#243b53}</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Política de Privacidade do Diário Digital de Notas, desenvolvido por Professor Artur Batista.">
+  <title>Política de Privacidade — Diário Digital de Notas</title>
+  <style>
+    *{box-sizing:border-box} body{margin:0;background:#f4f6f8;color:#243b53;font:16px/1.7 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif} header{background:#243b53;color:#fff;padding:36px 22px} .wrap{max-width:820px;margin:auto} h1{font-size:clamp(26px,5vw,40px);line-height:1.2;margin:8px 0 12px} header p{margin:0;color:#e2e8f0} main{max-width:820px;margin:auto;padding:24px 22px 36px} h2{font-size:21px;line-height:1.4;margin:30px 0 8px;color:#243b53} p,ul,ol{margin:0 0 14px} li{margin:4px 0} a{color:#205f8e;overflow-wrap:anywhere} a:focus-visible{outline:3px solid #b45309;outline-offset:3px} .notice{background:#e7eff5;border-left:4px solid #486581;padding:14px 18px;border-radius:6px;margin:12px 0 26px} footer{border-top:1px solid #bcccdc;padding:20px 0;margin-top:28px;font-size:14px;color:#486581}
+  </style>
 </head>
 <body>
-<h1>Política de Privacidade — Diário de Notas</h1>
-<p>Atualizada em 26 de dezembro de 2026.</p>
-<p>O Diário de Notas é um aplicativo para professores registrarem escolas, turmas, alunos, notas e anotações.</p>
-<h2>Onde os dados ficam</h2>
-<p>Os dados ficam no navegador do aparelho. Se o professor entrar com a conta Google, uma cópia é guardada na área reservada do aplicativo no Google Drive do próprio professor, para sincronizar os aparelhos. O aplicativo não tem servidor próprio, e quem o desenvolveu não recebe nem acessa esses dados.</p>
-<h2>Acesso à conta Google</h2>
-<p>O aplicativo pede apenas a permissão <code>drive.appdata</code>, que acessa somente os arquivos criados por ele próprio. Ele não vê os demais arquivos do Drive e não recebe a senha. Os dados não são vendidos, usados em publicidade nem compartilhados com terceiros. O uso das informações recebidas das APIs do Google segue a Política de Dados do Usuário dos Serviços de API do Google, incluindo os requisitos de Uso Limitado.</p>
-<h2>Serviços externos</h2>
-<p>Para funcionar, a página carrega bibliotecas e fontes de serviços externos, que podem registrar dados técnicos de acesso, como o endereço IP.</p>
-<h2>Como excluir</h2>
-<p>Exclua os registros no aplicativo e, no Google Drive, em Configurações &gt; Gerenciar apps, apague os dados ocultos do aplicativo. O acesso pode ser revogado a qualquer momento nas configurações da conta Google. Limpar os dados do navegador remove a cópia do aparelho.</p>
-<h2>Responsabilidade do professor</h2>
-<p>Quem usa o aplicativo deve proteger o aparelho e a conta, e tratar os dados dos alunos conforme as regras da escola e a LGPD.</p>
-<h2>Contato</h2>
-<p><a href="https://github.com/arturmat-sudo/diario/issues">github.com/arturmat-sudo/diario/issues</a> (não publique dados de alunos ali).</p>
+<header><div class="wrap">
+  <p>Diário Digital de Notas</p>
+  <h1>Política de Privacidade</h1>
+  <p>Desenvolvedor: Professor Artur Batista · Atualização: 29 de dezembro de 2026</p>
+</div></header>
+<main>
+  <p>Esta política descreve como o Diário Digital de Notas trata informações na versão web e no aplicativo Android, incluindo os recursos opcionais de sincronização e cópia de segurança. O aplicativo é uma ferramenta de organização pedagógica destinada a professores e demais profissionais adultos autorizados.</p>
+  <div class="notice"><strong>Contato para privacidade:</strong> <a href="mailto:professorarturbatista@gmail.com">professorarturbatista@gmail.com</a></div>
+
+  <h2>1. Informações utilizadas</h2>
+  <p>Conforme o uso dos recursos, o aplicativo pode tratar:</p>
+  <ul>
+    <li>Nome do professor, identificação das escolas e turmas, disciplinas, ano letivo, turnos e configurações de avaliação.</li>
+    <li>Nomes e identificadores internos de alunos, notas, atividades, recuperações, médias e anotações pedagógicas inseridas pelo usuário.</li>
+    <li>Listas de alunos provenientes de arquivos PDF escolhidos pelo usuário e arquivos JSON usados para restaurar ou manter cópias de segurança.</li>
+    <li>Preferências de exibição, informações de sincronização, datas de atualização e permissões para arquivos locais, quando utilizadas.</li>
+    <li>Quando a integração opcional com o Google é autorizada, o aplicativo utiliza um token de acesso temporário para acessar sua área de dados no Google Drive. O aplicativo não solicita a senha da conta Google.</li>
+  </ul>
+  <p>O usuário deve evitar registrar informações pessoais desnecessárias, incluindo diagnósticos de saúde, documentos de identificação e outros dados sensíveis em anotações de texto livre.</p>
+
+  <h2>2. Finalidade do tratamento</h2>
+  <p>As informações são utilizadas para organizar as turmas, acompanhar o desempenho escolar, calcular notas e médias, consultar registros, gerar relatórios, manter cópias de segurança e, quando autorizado, sincronizar os dados entre dispositivos. O aplicativo não exige a criação de uma conta própria para utilizar seus recursos locais.</p>
+
+  <h2>3. Armazenamento no dispositivo</h2>
+  <p>Os registros são mantidos no armazenamento local do navegador utilizado pelo aplicativo. Preferências, informações sobre sincronização e eventuais cópias locais auxiliares também podem permanecer no dispositivo. O recurso de gravação automática em arquivo, quando disponível e autorizado, pode armazenar a referência ao arquivo por meio do IndexedDB.</p>
+  <p>O aplicativo não utiliza um banco de dados central próprio do desenvolvedor para guardar os registros escolares. Ao abrir a versão web ou Android, o navegador acessa a hospedagem e os serviços necessários ao carregamento do aplicativo.</p>
+
+  <h2>4. Google Drive e serviços externos</h2>
+  <p>A sincronização com o Google Drive é opcional. Ao selecionar a opção de conexão com o Google e conceder a autorização, o aplicativo pode ler e gravar os registros escolares na área de dados do próprio aplicativo na conta Google escolhida. Essa operação inclui os dados cadastrados e informações necessárias à sincronização, como datas de atualização. Enquanto a conexão estiver ativa, a sincronização pode ocorrer automaticamente. Os dados ficam sujeitos também às condições e à política de privacidade do Google.</p>
+  <p>O aplicativo utiliza serviços externos para disponibilizar a página e carregar componentes técnicos, entre eles GitHub Pages, Google Fonts, Google Identity Services, Tailwind CSS, Cloudflare CDN e unpkg. Esses serviços podem receber informações técnicas da conexão, como endereço IP, identificação do navegador e dados de requisições, de acordo com suas próprias práticas. O carregamento dessas bibliotecas não tem como finalidade transmitir os registros escolares a esses provedores.</p>
+  <p>Consulte as políticas de <a href="https://policies.google.com/privacy?hl=pt-BR">privacidade do Google</a>, <a href="https://docs.github.com/pt/site-policy/privacy-policies/github-general-privacy-statement">privacidade do GitHub</a> e <a href="https://www.cloudflare.com/privacypolicy/">privacidade da Cloudflare</a>.</p>
+
+  <h2>5. Exportação, compartilhamento e publicidade</h2>
+  <p>O usuário pode exportar planilhas CSV e backups JSON, imprimir relatórios, copiar resumos de alunos e compartilhá-los por outros serviços escolhidos por ele. Os arquivos gerados podem conter informações pessoais e devem ser guardados e enviados somente a destinatários autorizados. O aplicativo não envia automaticamente o texto copiado ao WhatsApp; o usuário decide onde colá-lo e se deseja enviá-lo.</p>
+  <p>Na versão descrita nesta política, não há integração de publicidade comportamental ou venda de registros escolares pelo aplicativo. O desenvolvedor utiliza o e-mail de contato para atender solicitações de suporte e privacidade; mensagens voluntariamente enviadas podem conter dados fornecidos pelo remetente. Evite enviar bases de alunos por e-mail.</p>
+
+  <h2>6. Dados de crianças e adolescentes</h2>
+  <p>O Diário Digital de Notas não é destinado ao uso direto por crianças. Entretanto, os docentes podem tratar dados escolares de alunos menores de idade. O professor ou a instituição que decide sobre o uso desses registros deve verificar a autorização institucional, a base legal aplicável, a necessidade de cada informação e o melhor interesse dos alunos, observando a Lei Geral de Proteção de Dados Pessoais (LGPD) e as regras educacionais aplicáveis. Pais e responsáveis podem procurar a escola para exercer direitos relativos aos registros escolares.</p>
+
+  <h2>7. Segurança das informações</h2>
+  <p>O aplicativo é disponibilizado por HTTPS e a sincronização com Google Drive utiliza autorização do Google e conexões HTTPS. Os registros locais e arquivos exportados não possuem uma camada própria de criptografia oferecida pelo aplicativo. Recomenda-se proteger o dispositivo com bloqueio de tela, manter o sistema e o navegador atualizados, restringir o acesso aos backups e ativar a verificação em duas etapas na conta Google. Não compartilhe informações escolares em dispositivos ou contas de terceiros sem autorização.</p>
+
+  <h2>8. Retenção e exclusão</h2>
+  <p>Os registros locais são mantidos enquanto existirem no armazenamento do navegador ou enquanto o usuário os conservar. O usuário pode excluir alunos, turmas e escolas utilizando as funções disponíveis no aplicativo ou utilizar a opção de zerar os dados. Cópias auxiliares de sincronização podem permanecer no armazenamento do navegador até que os dados do site sejam limpos.</p>
+  <p>Para excluir todas as cópias sob seu controle, quando permitido pelas regras da instituição:</p>
+  <ol>
+    <li>Desconecte os dispositivos da sincronização do Google dentro do aplicativo.</li>
+    <li>Exclua os registros desejados e limpe os dados do site do Diário Digital de Notas no navegador de cada dispositivo, caso queira remover todas as informações locais, incluindo cópias auxiliares. Isso pode eliminar outros dados salvos pelo mesmo site.</li>
+    <li>Se utilizou a sincronização do Google, acesse as configurações do Google Drive, procure o gerenciamento de aplicativos e, se disponível, exclua os dados ocultos associados ao Diário Digital de Notas. Revogue também a autorização de acesso na <a href="https://myaccount.google.com/connections">Conta Google</a>. Desconectar o aplicativo, por si só, não elimina as cópias existentes.</li>
+    <li>Exclua os arquivos JSON, CSV, relatórios e outras cópias exportadas de seus dispositivos e serviços de armazenamento, quando não for mais necessário mantê-los.</li>
+  </ol>
+  <p>Para orientações sobre a exclusão de dados ocultos do Drive, consulte a <a href="https://support.google.com/googleone/answer/9004014?hl=pt-BR">ajuda do Google</a>. Se precisar de auxílio para identificar ou excluir registros, use o contato de privacidade. Mensagens de suporte recebidas pelo desenvolvedor são mantidas apenas pelo tempo necessário ao atendimento e a eventuais obrigações aplicáveis.</p>
+
+  <h2>9. Direitos e contato</h2>
+  <p>Os titulares de dados, ou seus representantes legais, podem solicitar esclarecimentos e exercer os direitos previstos na legislação aplicável, incluindo acesso, correção e exclusão quando cabível. Para registros escolares administrados por um professor ou instituição, a solicitação deve ser direcionada também a quem administra esses registros. O desenvolvedor pode auxiliar com as funcionalidades do aplicativo, mas não possui acesso direto aos registros mantidos localmente ou na área privada do Google Drive do usuário.</p>
+  <p>Dúvidas, solicitações de privacidade e pedidos de orientação sobre exclusão: <a href="mailto:professorarturbatista@gmail.com">professorarturbatista@gmail.com</a>.</p>
+
+  <h2>10. Atualizações</h2>
+  <p>Esta política pode ser atualizada quando os recursos, as práticas de tratamento de dados ou as exigências aplicáveis forem alterados. A data da versão atual aparece no início desta página.</p>
+  <footer>Professor Artur Batista · Diário Digital de Notas<br><a href="https://arturmat-sudo.github.io/diario/">Voltar ao aplicativo</a></footer>
+</main>
 </body>
 </html>
