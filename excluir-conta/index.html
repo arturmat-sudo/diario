@@ -1,0 +1,76 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diário Digital de Notas — Excluir conta e dados</title>
+<style>body{font:16px/1.5 system-ui;margin:0;background:#eef3f7;color:#243b53;padding:24px 12px}main{max-width:680px;margin:auto;background:white;border:1px solid #bcccdc;border-radius:18px;padding:24px}h1{font-size:25px}h2{font-size:19px;margin-top:24px}button,input{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #829ab1}button{cursor:pointer;background:#243b53;color:white}button.danger{background:#a21d23}button:disabled{opacity:.45;cursor:not-allowed}input[type=text]{width:100%;box-sizing:border-box}label{display:block;margin:12px 0}#message{white-space:pre-wrap;overflow-wrap:anywhere;background:#eef3f7;padding:12px;border-radius:8px}.error{color:#a21d23}.ok{color:#066e58}a{color:#245d85}section[hidden]{display:none}</style></head><body><main>
+<h1>Excluir conta — Diário Digital de Notas</h1>
+<p>Esta opção permite excluir sua conta do Diário Digital e os dados associados. A conta Google em si não será excluída.</p>
+<p><strong>Antes de excluir:</strong> baixe um backup se precisar conservar os registros de acordo com as regras da sua escola. Feche e saia do Diário nos outros dispositivos. Se possui uma assinatura paga, cancele-a no <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">Google Play</a> para evitar novas cobranças; excluir a conta do Diário não cancela automaticamente a assinatura.</p>
+<h2>1. Identifique sua conta</h2><div id="login"></div><p id="identity">Faça login com a conta que deseja excluir.</p>
+<section id="actions" hidden>
+<h2>2. Cópia do Google Drive (se utilizada)</h2><p>Se sincronizou seus registros, use este botão para apagar o arquivo privado do Diário no Google Drive da mesma conta. A operação é irreversível. Se não utilizou o Drive, pule esta etapa.</p><button id="cloud" type="button">Excluir dados do Google Drive</button>
+<h2>3. Excluir conta e registros locais</h2><p>Serão excluídos os dados de licenciamento do servidor e os registros associados a esta conta neste navegador, inclusive a cópia antiga se estiver vinculada a ela. A licença, inclusive cortesia vitalícia, será removida. Cópias guardadas por você e outros dispositivos não são alcançadas por este comando. Nos demais dispositivos, repita a limpeza ou limpe os dados do site após sair, tomando cuidado para não apagar dados de outras contas. Backups operacionais podem permanecer por prazo limitado até sua expiração.</p>
+<label><input id="ack" type="checkbox"> Entendo que esta operação é irreversível e que o cancelamento de assinatura é separado.</label>
+<label for="confirm">Digite EXCLUIR para confirmar</label><input id="confirm" type="text" autocomplete="off" placeholder="EXCLUIR"><p><button id="remove" class="danger" disabled>Excluir minha conta e dados locais</button></p>
+</section>
+<p id="message" role="status">Aguardando identificação.</p>
+<p>Se precisar de auxílio, escreva para <a href="mailto:professorarturbatista@gmail.com?subject=Exclus%C3%A3o%20de%20conta%20do%20Di%C3%A1rio%20Digital">professorarturbatista@gmail.com</a>. Não envie listas de alunos, notas, senhas ou chaves secretas.</p><p><a href="../privacidade.html">Política de privacidade</a> · <a href="../">Voltar ao Diário</a></p>
+</main>
+<script>
+const el=id=>document.getElementById(id), api='https://diario-digital-licencas.professorarturbatista.workers.dev', client='722499624618-0nmc3atvjnajr6ouf7uu3sr8hpp2ntgr.apps.googleusercontent.com';
+let credential='', claims=null, busy=false;
+function message(t,cls=''){el('message').textContent=t;el('message').className=cls;}
+function update(){el('remove').disabled=busy||!claims||!el('ack').checked||el('confirm').value!=='EXCLUIR';el('cloud').disabled=busy||!claims;}
+function decode(s){return JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));}
+function init(){google.accounts.id.initialize({client_id:client,callback:r=>{if(busy)return;try{credential=r.credential;claims=decode(credential.split('.')[1]);if(!claims.sub||!claims.email||claims.exp*1000<=Date.now())throw Error();el('identity').textContent='Conta selecionada: '+claims.email;el('actions').hidden=false;el('ack').checked=false;el('confirm').value='';message('Confira a conta antes de prosseguir.');update();}catch{credential='';claims=null;el('actions').hidden=true;message('Não foi possível identificar a conta.','error');}}});google.accounts.id.renderButton(el('login'),{theme:'outline',size:'large',text:'signin_with'});}
+function valid(){return claims&&claims.exp*1000>Date.now()+3000;}
+el('ack').onchange=update;el('confirm').oninput=update;
+el('cloud').onclick=()=>{
+ if(busy||!valid())return message('Entre novamente com o Google.','error');
+ if(!window.confirm('Apagar permanentemente os registros do Diário no Google Drive desta conta?'))return;
+ busy=true;update();
+ try{google.accounts.oauth2.initTokenClient({client_id:client,scope:'openid profile https://www.googleapis.com/auth/drive.appdata',callback:async r=>{
+  try{
+   if(!r.access_token)throw Error('Autorização não concedida.');
+   const auth={Authorization:'Bearer '+r.access_token};
+   const who=await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:auth,cache:'no-store',credentials:'omit'});
+   if(!who.ok||(await who.json()).sub!==claims.sub)throw Error('Conta Google Drive diferente. Nenhum arquivo foi apagado.');
+   let count=0,next='';
+   const ids=[];
+   do{const params=new URLSearchParams({spaces:'appDataFolder',q:"name='diario-notas.json'",fields:'nextPageToken,files(id)',pageSize:'100'});if(next)params.set('pageToken',next);
+    const response=await fetch('https://www.googleapis.com/drive/v3/files?'+params,{headers:auth,cache:'no-store',credentials:'omit'});
+    if(!response.ok)throw Error('Não foi possível consultar a cópia do Drive.');
+    const data=await response.json();ids.push(...(data.files||[]).map(f=>f.id));next=data.nextPageToken||'';
+   }while(next);
+   for(const id of ids){const response=await fetch('https://www.googleapis.com/drive/v3/files/'+encodeURIComponent(id),{method:'DELETE',headers:auth,credentials:'omit'});if(!response.ok&&response.status!==404)throw Error('A exclusão do Drive não foi concluída. Tente novamente.');count++;}
+   message('Google Drive: '+count+' arquivo(s) do Diário excluído(s).','ok');
+  }catch(e){message(e.message,'error');}finally{busy=false;update();}
+ },error_callback:()=>{busy=false;update();message('Conexão com Google Drive cancelada.','error');}}).requestAccessToken();}
+ catch(e){busy=false;update();message('Não foi possível abrir o Google Drive.','error');}
+};
+function deleteDb(name){return new Promise(resolve=>{try{const req=indexedDB.deleteDatabase(name);const timer=setTimeout(()=>resolve(false),3500);req.onsuccess=()=>{clearTimeout(timer);resolve(true);};req.onerror=()=>{clearTimeout(timer);resolve(false);};req.onblocked=()=>{clearTimeout(timer);resolve(false);};}catch{resolve(false);}});}
+async function localDelete(subject){
+ const prefix='diario_producao_conta:'+encodeURIComponent(subject)+':';
+ const keys=Array.from({length:localStorage.length},(_,i)=>localStorage.key(i)).filter(Boolean);
+ for(const k of keys)if(k.startsWith(prefix))localStorage.removeItem(k);
+ try{const proof=JSON.parse(localStorage.getItem('diario_producao_licenca_proof_v1')||'null');if(proof?.lease&&decode(proof.lease.split('.')[0]).subject===subject)localStorage.removeItem('diario_producao_licenca_proof_v1');}catch{}
+ let ok=await deleteDb('DiarioEscolarHandlesDB_Producao_'+encodeURIComponent(subject));
+ if(localStorage.getItem('diario_producao_legacy_owner_v1')===subject){
+  for(const k of ['diario_escolar_dinamico_v2','diario_escolar_cloud_cfg_v2','diario_escolar_hidden_unit_items_v1','diario_google','diario_google_token','diario_sync_arquivo','diario_sync_base','diario_sync_dados','diario_alterado_em','diario_copia_antes_da_nuvem','diario_producao_legacy_owner_v1'])localStorage.removeItem(k);
+  ok=(await deleteDb('DiarioEscolarHandlesDB'))&&ok;
+ }
+ return ok;
+}
+el('remove').onclick=async()=>{
+ if(busy||!valid()||!el('ack').checked||el('confirm').value!=='EXCLUIR')return message('Confirme sua conta e a exclusão.','error');
+ if(!window.confirm('Excluir permanentemente a conta '+claims.email+' e os registros locais associados?'))return;
+ busy=true;update();message('Excluindo conta no servidor…');
+ try{
+  const response=await fetch(api+'/delete-account',{method:'POST',headers:{Authorization:'Bearer '+credential,'Content-Type':'application/json'},body:JSON.stringify({confirm:'EXCLUIR'}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
+  const data=await response.json();
+  if(!response.ok||data.deleted!==true||data.subject!==claims.sub)throw Error(data.error||'Não foi possível confirmar a exclusão.');
+  const closed=await localDelete(data.subject).catch(()=>false);
+  credential='';claims=null;el('actions').hidden=true;el('login').hidden=true;el('identity').textContent='Conta excluída.';
+  google.accounts.id.disableAutoSelect();
+  message('Conta e dados de licenciamento excluídos do servidor. '+(closed?'Limpeza dos dados associados neste navegador concluída.':'A limpeza local não foi totalmente concluída. Feche outras abas do Diário e limpe os dados locais com cuidado ou contate o suporte.')+' Verifique outros dispositivos e seus backups. O Google Play gerencia as assinaturas separadamente.','ok');
+ }catch(e){message('Não foi possível concluir: '+e.message,'error');}
+ finally{busy=false;update();}
+};
+</script><script src="https://accounts.google.com/gsi/client" async defer onload="init()" onerror="message('Não foi possível carregar o Google.','error')"></script></body></html>
