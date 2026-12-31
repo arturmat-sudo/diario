@@ -24,9 +24,9 @@ async function verify(r) {
   const p=await DiarioLicenca.verify(data.lease,config.publicKey);
   const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
   if(p.subject!==claims.sub) throw Error('subject_mismatch');
-  const label={trial:'Teste gratuito',subscription:'Assinatura ativa',read_only:'Somente consulta'}[p.mode];
+  const label={trial:'Teste gratuito',subscription:'Assinatura ativa',read_only:'Somente consulta',lifetime:'Licença vitalícia de cortesia'}[p.mode];
   const fmt=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
-  status('Servidor de produção respondeu corretamente.\nAssinatura criptográfica válida.\nLicença: '+label+'\nEdição: '+(DiarioLicenca.editable(p)?'permitida':'bloqueada')+'\nFim do período gratuito: '+fmt(p.trialEndsAt)+'\nValidade da licença offline: '+fmt(p.validUntil),'ok');
+  status('Servidor de produção respondeu corretamente.\nAssinatura criptográfica válida.\nLicença: '+label+'\nEdição: '+(DiarioLicenca.editable(p)?'permitida':'bloqueada')+(p.mode==='lifetime'?'\nAcesso permanente e gratuito.':'\nFim do período gratuito: '+fmt(p.trialEndsAt))+'\nValidade da licença offline: '+fmt(p.validUntil),'ok');
  } catch(e) {status('Falha na validação: '+e.message,'error')}
 }
 </script><script src="https://accounts.google.com/gsi/client" async defer onload="initGoogle()" onerror="status('Não foi possível carregar o login Google.','error')"></script>

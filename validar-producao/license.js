@@ -15,13 +15,14 @@
     if(p.audience!=='diario-license-prod-v1'||typeof p.subject!=='string'||!p.subject||
       !Number.isFinite(p.serverTime)||!Number.isFinite(p.validUntil)||!Number.isFinite(p.trialEndsAt)||
       p.serverTime>at+300000||p.validUntil>p.serverTime+DAY||p.validUntil<=p.serverTime||
-      !['trial','subscription','read_only'].includes(p.mode)||
+      !['trial','subscription','read_only','lifetime'].includes(p.mode)||
       p.editable!==(p.mode!=='read_only')||
-      (p.editable&&(!Number.isFinite(p.expiresAt)||p.validUntil>p.expiresAt))) throw Error('invalid_lease');
+      (p.mode==='lifetime'&&p.expiresAt!==null)||
+      (p.editable&&p.mode!=='lifetime'&&(!Number.isFinite(p.expiresAt)||p.validUntil>p.expiresAt))) throw Error('invalid_lease');
     return p;
   }
   function editable(p,at=Date.now()){
-    return !!(p?.editable && p.validUntil>at && p.expiresAt>at && at>=p.serverTime-300000);
+    return !!(p?.editable && p.validUntil>at && (p.mode==='lifetime'||p.expiresAt>at) && at>=p.serverTime-300000);
   }
   function load(){try{return JSON.parse(localStorage.getItem(CACHE)||'null');}catch{return null;}}
   function save(lease,verified){try{localStorage.setItem(CACHE,JSON.stringify({lease,seenAt:Math.max(Date.now(),verified.serverTime)}));}catch{}}
