@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Validação do servidor de produção</title>
+<style>body{font:16px system-ui;background:#eef3f7;color:#243b53;margin:0;padding:28px 16px}main{max-width:620px;margin:0 auto;background:#fff;border:1px solid #bcccdc;border-radius:18px;padding:24px;box-shadow:0 10px 32px #243b5318}h1{font-size:24px}p{line-height:1.55}#result{padding:16px;background:#eef3f7;border-radius:12px;white-space:pre-wrap;overflow-wrap:anywhere}.ok{color:#066e58}.error{color:#a02121}button{padding:10px 14px;border:0;border-radius:8px;background:#243b53;color:white}button:disabled{opacity:.55}</style>
+<script src="license-config-producao.js"></script><script src="license.js"></script></head>
+<body><main><h1>Validação do servidor de produção</h1><p>Esta página não acessa as escolas, notas ou o Google Drive, não efetua compras e não altera o aplicativo original. Ao entrar, você inicia ou consulta seu período gratuito no servidor definitivo.</p><div id="login"></div><p id="result" role="status">Carregando…</p></main>
+<script>
+const res = document.getElementById('result');
+const config = window.DIARIO_LICENSE_CONFIG;
+const apiExpected='https://diario-digital-licencas.professorarturbatista.workers.dev';
+function status(text, cls='') {res.textContent=text;res.className=cls;}
+window.initGoogle=()=>{
+ if (!config?.publicKey || config.api!==apiExpected || config.publicKey.d) {status('Arquivo público de produção ausente ou inválido.','error');return}
+ if (!window.google?.accounts?.id) {status('Não foi possível carregar o login Google.','error');return}
+ google.accounts.id.initialize({client_id:'722499624618-0nmc3atvjnajr6ouf7uu3sr8hpp2ntgr.apps.googleusercontent.com',callback:verify});
+ google.accounts.id.renderButton(document.getElementById('login'),{theme:'outline',size:'large',text:'signin_with'});
+ status('Entre com sua conta Google para verificar a licença.');
+};
+async function verify(r) {
+ status('Consultando servidor e verificando assinatura criptográfica…');
+ try {
+  const response=await fetch(apiExpected+'/status',{method:'POST',headers:{Authorization:'Bearer '+r.credential,'Content-Type':'application/json'},body:'{}',cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(15000)});
+  const data=await response.json();
+  if(!response.ok) throw Error(data.error||'service_unavailable');
+  const p=await DiarioLicenca.verify(data.lease,config.publicKey);
+  const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(r.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+  if(p.subject!==claims.sub) throw Error('subject_mismatch');
+  const label={trial:'Teste gratuito',subscription:'Assinatura ativa',read_only:'Somente consulta'}[p.mode];
+  const fmt=t=>new Date(t).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});
+  status('Servidor de produção respondeu corretamente.\nAssinatura criptográfica válida.\nLicença: '+label+'\nEdição: '+(DiarioLicenca.editable(p)?'permitida':'bloqueada')+'\nFim do período gratuito: '+fmt(p.trialEndsAt)+'\nValidade da licença offline: '+fmt(p.validUntil),'ok');
+ } catch(e) {status('Falha na validação: '+e.message,'error')}
+}
+</script><script src="https://accounts.google.com/gsi/client" async defer onload="initGoogle()" onerror="status('Não foi possível carregar o login Google.','error')"></script>
+</body></html>
