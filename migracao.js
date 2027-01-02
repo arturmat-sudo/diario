@@ -7,7 +7,7 @@
     if(!value||Array.isArray(value)||typeof value!=='object')throw Error('invalid_data');
     return value;
   };
-  function inspect(storage,subject){
+  function inspectLegacy(storage,subject){
     const owner=storage.getItem(OWNER);
     if(owner&&owner!==subject)return {state:'claimed_elsewhere'};
     if(owner===subject)return {state:'claimed'};
@@ -19,12 +19,24 @@
       return {state:'pending',count:Object.keys(data).length};
     }catch{return {state:'invalid'};}
   }
+  // Do not interrupt access to already recovered account data. This is a UI
+  // decision only: never claim, replace or delete the legacy copy automatically.
+  function inspect(storage,subject){
+    const info=inspectLegacy(storage,subject);
+    if(info.state==='pending'||info.state==='invalid'){
+      try{
+        const current=storage.getItem(keyFor(subject));
+        if(current!==null&&Object.keys(object(current)).length)return {state:'existing'};
+      }catch{}
+    }
+    return info;
+  }
   async function copy(storage,subject,authorize,locks=global.navigator?.locks){
     if(!subject||!authorize())throw Error('identity_required');
     if(!locks?.request)throw Error('lock_unavailable');
     return locks.request('diario-producao-migracao-v1',async()=>{
       if(!authorize())throw Error('identity_required');
-      const info=inspect(storage,subject);
+      const info=inspectLegacy(storage,subject);
       if(info.state!=='pending')return info;
       const raw=storage.getItem(LEGACY);
       object(raw);
