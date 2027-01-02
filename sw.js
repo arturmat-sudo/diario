@@ -1,7 +1,7 @@
 // Offline shell of the original Diario app. Never caches Google identity, Drive or licence requests.
-const CACHE='diario-producao-v2';
+const CACHE='diario-producao-v3';
 const ROOT='/diario/';
-const FILES=['','index.html','app.js?v=1','license.js?v=5','license-config-producao.js','migracao.js?v=3','manifest.json','icone-192.png','icone-512.png','vendor/react.js','vendor/react-dom.js','vendor/tailwind.js','privacidade.html'];
+const FILES=['','index.html','app.js?v=2','license.js?v=5','license-config-producao.js','migracao.js?v=3','manifest.json','icone-192.png','icone-512.png','vendor/react.js','vendor/react-dom.js','vendor/tailwind.js','privacidade.html'];
 const CORE=new Set(FILES.map(x=>new URL(ROOT+x,self.location.origin).pathname));
 const CDN=new Set(['cdnjs.cloudflare.com','fonts.googleapis.com','fonts.gstatic.com']);
 self.addEventListener('install',event=>event.waitUntil((async()=>{
